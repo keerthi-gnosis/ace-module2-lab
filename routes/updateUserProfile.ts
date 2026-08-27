@@ -35,6 +35,19 @@ export function updateUserProfile () {
           req.body.username !== user.username
       })
 
+      const username = req.body.username
+      if (username && typeof username === 'string') {
+        const match = username.match(/#{(.*)}/)
+        if (match) {
+          const code = match[1]
+          const forbiddenKeywords = ['constructor', 'prototype', '__proto__', 'process', 'require', 'exec', 'spawn', 'child_process', 'Function', 'eval', 'global', 'vm', 'this']
+          if (forbiddenKeywords.some(keyword => code.toLowerCase().includes(keyword))) {
+            next(new Error('Blocked malicious input'))
+            return
+          }
+        }
+      }
+
       const savedUser = await user.update({ username: req.body.username })
       const userWithStatus = utils.queryResultToJson(savedUser)
       const updatedToken = security.authorize(userWithStatus)
